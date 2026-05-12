@@ -131,5 +131,129 @@ namespace apiAutenticacao.Tests.Controllers
             resultResponse.Erro.Should().BeTrue(); // Verificando se a propriedade Erro do objeto de resposta de cadastro retornado é verdadeira, indicando que houve um erro ao tentar cadastrar um usuário com um email já cadastrado
             resultResponse.Message.Should().Be("Este email já está cadastrado no sistema"); // Verificando se a propriedade Message do objeto de resposta de cadastro retornado é igual à mensagem de erro configurada no objeto de resposta de cadastro fake retornado pelo serviço de autenticação, indicando que o email já está cadastrado no sistema
         }
+
+
+        [Fact]
+        public async Task CadastrarUsuarioAsync_QuandoCadastroBemSucedido_DeveRetornar201()
+        {
+            // Arrange - Configuração do cenário do teste, onde o serviço de autenticação é configurado para retornar um objeto de resposta de cadastro indicando que o cadastro do usuário foi bem-sucedido
+            ResponseCadastro responseFake = new ResponseCadastro
+            {
+                Erro = false,
+                Message = "Usuário cadastrado com sucesso"
+            };
+            _authServiceMock.Setup(setup => setup.CadastrarUsuarioAsync(It.IsAny<CadastroUsuarioDTO>())) // Configurando o serviço de autenticação para retornar um objeto de resposta de cadastro fake quando o método CadastrarUsuarioAsync for chamado, independentemente dos parâmetros passados para o método
+
+                .ReturnsAsync(responseFake); // Configurando o serviço de autenticação para retornar o objeto de resposta de cadastro fake quando o método CadastrarUsuarioAsync for chamado, independentemente dos parâmetros passados para o método
+            // Act - Ação do teste, onde o método CadastrarUsuarioAsync do controller é chamado, passando um objeto de CadastroUsuarioDTO como parâmetro
+
+
+            CadastroUsuarioDTO dtoValido = new CadastroUsuarioDTO
+            {
+                Nome = "Usuario Teste",
+                Email = "usuario.teste@example.com",
+                Senha = "Senha123",
+                ConfirmarSenha = "Senha123"
+            };
+            IActionResult resultado = await _controller.CadastrarUsuarioAsync(dtoValido); // Chamando o método CadastrarUsuarioAsync do controller, passando um objeto de CadastroUsuarioDTO como parâmetro, e armazenando o resultado da chamada na variável resultado, que é do tipo IActionResult, pois o método CadastrarUsuarioAsync retorna um IActionResult
+
+            // Assert - Verificação do resultado do teste, onde é verificado se o resultado é do tipo BadRequestObjectResult e se o valor retornado é um objeto de erro contendo a mensagem de erro configurada no objeto de resposta de cadastro fake retornado pelo serviço de autenticação       
+            CreatedResult createdResult = resultado.Should().BeOfType<CreatedResult>().Subject; // Verificando se o resultado é do tipo CreatedResult, que é o tipo de resultado esperado para uma resposta de criação bem-sucedida
+            ResponseCadastro resultResponse = createdResult.Value.Should().BeOfType<ResponseCadastro>().Subject; // Verificando se o valor retornado é do tipo ResponseCadastro, que é o tipo de objeto de resposta de cadastro esperado para uma resposta de criação bem-sucedida
+
+
+            resultResponse.Erro.Should().BeFalse(); // Verificando se a propriedade Erro do objeto de resposta de cadastro retornado é falsa, indicando que o cadastro do usuário foi bem-sucedido
+            resultResponse.Message.Should().Be("Usuário cadastrado com sucesso"); // Verificando se a propriedade Message do objeto de resposta de cadastro retornado é igual à mensagem de sucesso configurada no objeto de resposta de cadastro fake retornado pelo serviço de autenticação, indicando que o usuário foi cadastrado com sucesso
+            resultResponse.Usuario.Should().BeEquivalentTo(responseFake); // Verificando se a propriedade Body do objeto de resposta de cadastro retornado não é nula, indicando que o corpo da resposta contém informações adicionais sobre o cadastro do usuário
+
+        }
+
+        [Fact]
+
+        public async Task Login_QuandoCredencialInvalida_DeveRetornar400()
+        {
+            // Arrange - Configuração do cenário do teste, onde o serviço de autenticação é configurado para retornar um objeto de resposta de login indicando que as credenciais fornecidas para o login são inválidas
+            ResponseLogin responseFake = new ResponseLogin
+            {
+                Erro = true,
+                Message = "Credenciais inválidas"
+            };
+
+            _authServiceMock.Setup(setup => setup.Login(It.IsAny<LoginDTO>())) // Configurando o serviço de autenticação para retornar um objeto de resposta de login fake quando o método Login for chamado, independentemente dos parâmetros passados para o método
+                .ReturnsAsync(responseFake); // Configurando o serviço de autenticação para retornar o objeto de resposta de login fake quando o método Login for chamado, independentemente dos parâmetros passados para o método
+            // Act - Ação do teste, onde o método Login do controller é chamado, passando um objeto de LoginDTO como parâmetro
+            LoginDTO dtoValido = new LoginDTO
+            {
+                Email = "usuario.teste@example.com",
+                Senha = "Senha123"
+            };
+
+            IActionResult resultado = await _controller.Login(dtoValido); // Chamando o método Login do controller, passando um objeto de LoginDTO como parâmetro, e armazenando o resultado da chamada na variável resultado, que é do tipo IActionResult, pois o método Login retorna um IActionResult,
+
+
+
+            // Assert - Verificação do resultado do teste, onde é verificado se o resultado é do tipo BadRequestObjectResult e se o valor retornado é um objeto de erro contendo a mensagem de erro configurada no objeto de resposta de login fake retornado pelo serviço de autenticação
+
+            BadRequestObjectResult badRequestResult = resultado.Should().BeOfType<BadRequestObjectResult>().Subject; // Verificando se o resultado é do tipo BadRequestObjectResult, que é o tipo de resultado esperado para uma resposta de solicitação inválida
+            ResponseLogin resultResponse = badRequestResult.Value.Should().BeOfType<ResponseLogin>().Subject; // Verificando se o valor retornado é do tipo ResponseLogin, que é o tipo de objeto de resposta de login esperado para uma resposta de solicitação inválida
+
+            resultResponse.Erro.Should().BeTrue(); // Verificando se a propriedade Erro do objeto de resposta de login retornado é verdadeira, indicando que as credenciais fornecidas para o login são inválidas
+            resultResponse.Message.Should().Be("Credenciais inválidas"); // Verificando se a propriedade Message do objeto de resposta de login retornado é igual à mensagem de erro configurada no objeto de resposta de login fake retornado pelo serviço de autenticação, indicando que as credenciais fornecidas para o login são inválidas
+
+
+        }
+
+        [Fact]
+        public async Task Login_QuandoCredenciaisValidas_DeveRetornar200()
+        {
+            // Arrange - Configuração do cenário do teste, onde o serviço de autenticação é configurado para retornar um objeto de resposta de login indicando que as credenciais fornecidas para o login são válidas
+            ResponseLogin responseFake = new ResponseLogin
+            {
+                Erro = false,
+                Message = "Login realizado com sucesso",
+                Usuario = new Usuario
+                {
+                    Id = 1,
+                    Nome = "Usuario Teste",
+                    Email = "EmailTeste@example.com"
+                }
+            };
+
+
+            // Configurando o serviço de autenticação para retornar um objeto de resposta de login fake quando o método Login for chamado, independentemente dos parâmetros passados para o método
+            _authServiceMock.Setup(setup => setup.Login(It.IsAny<LoginDTO>()))
+                .ReturnsAsync(responseFake);
+
+
+            // Act - Ação do teste, onde o método Login do controller é chamado, passando um objeto de LoginDTO como parâmetro
+            // Criando um objeto de LoginDTO com credenciais válidas para simular um cenário de login bem-sucedido, onde as credenciais fornecidas para o login são válidas
+            LoginDTO dtoValido = new LoginDTO
+            {
+                Email = "usuario.teste@example.com",
+                Senha = "Senha123"
+            };
+
+            // Chamando o método Login do controller, passando um objeto de LoginDTO como parâmetro, e armazenando o resultado da chamada na variável resultado, que é do tipo IActionResult, pois o método Login retorna um IActionResult
+
+            IActionResult resultado = await _controller.Login(dtoValido);
+
+
+            // Assert - Verificação do resultado do teste, onde é verificado se o resultado é do tipo OkObjectResult e se o valor retornado é um objeto de resposta de login contendo as informações do usuário retornadas no objeto de resposta de login fake configurado no serviço de autenticação
+            // Verificando se o resultado é do tipo OkObjectResult, que é o tipo de resultado esperado para uma resposta bem-sucedida com um objeto retornado
+            OkObjectResult okResult = resultado.Should().BeOfType<OkObjectResult>().Subject;
+            ResponseLogin resultResponse = okResult.Value.Should().BeOfType<ResponseLogin>().Subject;
+
+
+            // Verificando se a propriedade Erro do objeto de resposta de login retornado é falsa, indicando que o login foi realizado com sucesso
+           
+            resultResponse.Erro.Should().BeFalse();
+
+            // Verificando se a propriedade Message do objeto de resposta de login retornado é igual à mensagem de sucesso configurada no objeto de resposta de login fake retornado pelo serviço de autenticação, indicando que o login foi realizado com sucesso
+
+            resultResponse.Message.Should().Be("Login realizado com sucesso");
+
+            // Verificando se a propriedade Usuario do objeto de resposta de login retornado é equivalente à propriedade Usuario do objeto de resposta de login fake configurado no serviço de autenticação, indicando que as informações do usuário retornadas na resposta do login são as mesmas configuradas no objeto de resposta de login fake
+            resultResponse.Usuario.Should().BeEquivalentTo(responseFake.Usuario);
+        }
     }
 }
